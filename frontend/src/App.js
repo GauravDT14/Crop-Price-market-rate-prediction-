@@ -1,53 +1,68 @@
-import { useEffect } from "react";
-import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
+import React, { useState, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
+import './App.css';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import WelcomePage from './pages/WelcomePage';
+import LoginPage from './pages/LoginPage';
+import FarmerDashboard from './pages/FarmerDashboard';
+import CropListPage from './pages/CropListPage';
+import CropDetailPage from './pages/CropDetailPage';
+import MandiComparison from './pages/MandiComparison';
+import PriceAlerts from './pages/PriceAlerts';
+import TransportCalculator from './pages/TransportCalculator';
+import AdminLogin from './pages/AdminLogin';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminPriceManagement from './pages/AdminPriceManagement';
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+const ProtectedRoute = ({ children, adminOnly = false }) => {
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return <div data-testid="loading-screen" className="flex items-center justify-center min-h-screen"><div className="text-lg">Loading...</div></div>;
+  }
+  
+  if (!user) {
+    return <Navigate to="/login" />;
+  }
+  
+  if (adminOnly && user.role !== 'admin') {
+    return <Navigate to="/" />;
+  }
+  
+  return children;
+};
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
+function AppRoutes() {
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="App">
+      <Routes>
+        <Route path="/welcome" element={<WelcomePage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/admin-login" element={<AdminLogin />} />
+        
+        <Route path="/" element={<ProtectedRoute><FarmerDashboard /></ProtectedRoute>} />
+        <Route path="/crops" element={<ProtectedRoute><CropListPage /></ProtectedRoute>} />
+        <Route path="/crops/:cropId" element={<ProtectedRoute><CropDetailPage /></ProtectedRoute>} />
+        <Route path="/compare" element={<ProtectedRoute><MandiComparison /></ProtectedRoute>} />
+        <Route path="/alerts" element={<ProtectedRoute><PriceAlerts /></ProtectedRoute>} />
+        <Route path="/transport" element={<ProtectedRoute><TransportCalculator /></ProtectedRoute>} />
+        
+        <Route path="/admin" element={<ProtectedRoute adminOnly><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin/prices" element={<ProtectedRoute adminOnly><AdminPriceManagement /></ProtectedRoute>} />
+      </Routes>
     </div>
   );
-};
+}
 
 function App() {
   return (
-    <div className="App">
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </div>
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+        <Toaster position="top-center" richColors />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
